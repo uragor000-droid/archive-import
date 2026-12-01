@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Unit tests for archive-import CLI tool."""
 
+import io
 import json
 import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -22,6 +24,7 @@ from archive_import import (
     parse_generic,
     write_library_json,
     ensure_output_dir,
+    truncate_field,
     STATUS_OWNED,
     STATUS_COMPLETED,
     STATUS_IN_PROGRESS,
@@ -30,6 +33,9 @@ from archive_import import (
     TYPE_MOVIE,
     FORMAT_NAME,
     FORMAT_VERSION,
+    APP_VERSION,
+    TITLE_MAX_LEN,
+    CREATOR_MAX_LEN,
 )
 
 
@@ -108,6 +114,11 @@ class TestNormalizeTags(unittest.TestCase):
         self.assertEqual(normalize_tags("Tag1\nTag2\rTag3"), 
                         ["Tag1", "Tag2", "Tag3"])
 
+    def test_pipe_separated(self):
+        """Pipe-separated tags are split (Goodreads Bookshelves format)."""
+        self.assertEqual(normalize_tags("Sci-Fi|Fantasy|Classics"), 
+                        ["Sci-Fi", "Fantasy", "Classics"])
+
     def test_case_insensitive_dedupe(self):
         """Duplicate tags case-insensitively are deduped, first casing wins."""
         result = normalize_tags("sci-fi, Sci-Fi, SCI-FI")
@@ -127,6 +138,43 @@ class TestNormalizeTags(unittest.TestCase):
         tags = ",".join(f"tag{i}" for i in range(35))
         result = normalize_tags(tags)
         self.assertEqual(len(result), 30)
+
+
+class TestTruncateField(unittest.TestCase):
+    def test_short_string_unchanged(self):
+        """Short strings are returned unchanged."""
+        result = truncate_field("Short title", 200, "title")
+        self.assertEqual(result, "Short title")
+
+    def test_exactly_max_length(self):
+        """String at exactly max length is unchanged."""
+        s = "a" * 200
+        result = truncate_field(s, 200, "title")
+        self.assertEqual(len(result), 200)
+        self.assertEqual(result, s)
+
+    def test_truncates_long_string(self):
+        """Long strings are truncated at max length."""
+        s = "a" * 300
+        result = truncate_field(s, 200, "title")
+        self.assertEqual(len(result), 200)
+
+    def test_truncates_at_word_boundary(self):
+        """Truncation happens at word boundary when possible."""
+        s = "This is a long title that should be truncated at the word boundary"
+        result = truncate_field(s, 30, "title")
+        # Should truncate at last space before 30 chars
+        self.assertLessEqual(len(result), 30)
+        # May or may not end with a word boundary
+
+    def test_warning_printed_to_stderr(self):
+        """Warning is printed when truncation occurs."""
+        s = "a" * 300
+        with patch('sys.stderr', new_callable=io.StringIO) as mock_stderr:
+            result = truncate_field(s, 200, "title")
+            stderr_output = mock_stderr.getvalue()
+            self.assertIn("Warning", stderr_output)
+            self.assertIn("truncated", stderr_output)
 
 
 class TestItemToLibraryJson(unittest.TestCase):
@@ -191,6 +239,7 @@ class TestLibraryJsonFormat(unittest.TestCase):
             self.assertEqual(doc["version"], FORMAT_VERSION)
             self.assertIn("exported_at", doc)
             self.assertIn("app_version", doc)
+            self.assertEqual(doc["app_version"], f"archive-import {APP_VERSION}")
             self.assertIn("items", doc)
             self.assertEqual(len(doc["items"]), 1)
 

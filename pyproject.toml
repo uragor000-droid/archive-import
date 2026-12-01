@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "archive-import"
+version = "0.1.0"
+description = "Convert CSV exports (Goodreads, Letterboxd, generic) to Archive 1.0.0 import format"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [
+    {name = "Archive Import Contributors"}
+]
+keywords = ["archive", "import", "goodreads", "letterboxd", "csv"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Topic :: Utilities",
+]
+
+[project.scripts]
+archive-import = "archive_import:main"
+
+[project.urls]
+Homepage = "https://github.com/example/archive-import"

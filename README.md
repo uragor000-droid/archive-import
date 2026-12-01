@@ -1,6 +1,6 @@
 # archive-import
 
-A Python CLI tool to convert Goodreads, Letterboxd, and generic CSV exports into Archive 0.1.0 import format.
+A Python CLI tool to convert Goodreads, Letterboxd, and generic CSV exports into Archive 1.0.0 import format.
 
 ## Requirements
 
@@ -9,37 +9,79 @@ A Python CLI tool to convert Goodreads, Letterboxd, and generic CSV exports into
 
 ## Installation
 
+### From source
+
 ```bash
-chmod +x archive_import.py
-./archive_import.py --help
+cd /path/to/archive-importer
+python3 -m pip install --user .
 ```
 
-Or run directly:
+This installs the `archive-import` command to your user's local bin directory.
+
+### Using pipx (recommended)
+
+```bash
+pipx install git+https://github.com/example/archive-import.git
+```
+
+Or from a local checkout:
+
+```bash
+cd /path/to/archive-importer
+pipx install .
+```
+
+### Direct execution (no installation)
+
 ```bash
 python3 archive_import.py --help
 ```
 
 ## Usage
 
+```
+archive-import --dry-run <command> [options]
+
+Commands:
+  goodreads    Import from Goodreads CSV export
+  letterboxd   Import from Letterboxd CSV export  
+  csv          Import from generic CSV file
+```
+
+### Options
+
+- `--dry-run` - Parse and validate CSV, print summary, write nothing
+- `-o, --output` - Output directory (required for non-dry-run)
+
 ### Goodreads Export
 
 ```bash
-./archive_import.py goodreads books.csv -o /path/to/output
+archive-import goodreads books.csv
+archive-import goodreads books.csv -o /path/to/output
 ```
 
 ### Letterboxd Export
 
 ```bash
-./archive_import.py letterboxd watched.csv -o /path/to/output
+archive-import letterboxd watched.csv
+archive-import letterboxd watched.csv -o /path/to/output
 ```
 
 ### Generic CSV
 
 ```bash
-./archive_import.py csv collection.csv --type book -o /path/to/output
+archive-import csv collection.csv --type book -o /path/to/output
 ```
 
 Supported types: `book`, `movie`, `game`, `music`
+
+### Dry-run (validate without writing)
+
+```bash
+archive-import --dry-run goodreads books.csv
+```
+
+This parses the CSV, validates all rows, and prints a summary without writing any files.
 
 ## Output Format
 
@@ -50,7 +92,7 @@ Produces `<output_dir>/library.json` with:
   "format": "archive-export",
   "version": 2,
   "exported_at": "2024-01-15T10:00:00.000Z",
-  "app_version": "archive-import 1.0.0",
+  "app_version": "archive-import 0.1.0",
   "items": [
     {
       "id": "uuid-v4",
@@ -101,7 +143,8 @@ Also creates `<output_dir>/covers/` directory for manual cover images.
 - Rows with missing titles are skipped with a warning
 - Invalid ratings (outside 1-5 for Goodreads/generic, outside 0.5-5 for Letterboxd) are treated as "no rating"
 - Ratings outside valid range (e.g., 6.0 on Letterboxd) are not skipped, just treated as unrated
-- Title length limit: 200 characters
+- Title length limit: 200 characters (truncated with warning if exceeded)
+- Creator length limit: 200 characters (truncated with warning if exceeded)
 
 ## Testing
 

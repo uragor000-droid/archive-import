@@ -115,6 +115,21 @@ def validate_tag(tag: str) -> bool:
     return True
 
 
+def truncate_field(value: str, max_len: int, field_name: str) -> str:
+    """Truncate a field to max_len at a word boundary, printing a warning if truncated."""
+    if len(value) <= max_len:
+        return value
+    
+    # Find last space within limit
+    truncated = value[:max_len]
+    last_space = truncated.rfind(" ")
+    if last_space > 0:
+        truncated = truncated[:last_space]
+    
+    print(f"Warning: {field_name} truncated from {len(value)} to {len(truncated)} chars", file=sys.stderr)
+    return truncated
+
+
 def generate_uuid() -> str:
     """Generate a UUID v4."""
     return str(uuid.uuid4())
@@ -162,13 +177,16 @@ def item_to_library_json(
     return item
 
 
+APP_VERSION = "0.1.0"
+
+
 def write_library_json(items: list[dict], output_dir: Path) -> None:
     """Write the library.json file."""
     doc = {
         "format": FORMAT_NAME,
         "version": FORMAT_VERSION,
         "exported_at": get_current_time(),
-        "app_version": "archive-import 1.0.0",
+        "app_version": f"archive-import {APP_VERSION}",
         "items": items,
     }
     
@@ -237,11 +255,11 @@ def parse_goodreads(csv_path: Path) -> list[dict]:
                 
                 tags = normalize_tags(tags_str)
                 
-                # Validate title length
+                # Truncate title and creator if too long
                 if len(title) > TITLE_MAX_LEN:
-                    print(f"Warning: Skipping row {i}: title exceeds {TITLE_MAX_LEN} chars", file=sys.stderr)
-                    skipped += 1
-                    continue
+                    title = truncate_field(title, TITLE_MAX_LEN, f"row {i} title")
+                if creator and len(creator) > CREATOR_MAX_LEN:
+                    creator = truncate_field(creator, CREATOR_MAX_LEN, f"row {i} creator")
                 
                 item = item_to_library_json(
                     title=title,
@@ -301,6 +319,9 @@ def parse_letterboxd(csv_path: Path) -> list[dict]:
                     rating=rating,
                     media_type=TYPE_MOVIE,
                 )
+                # Truncate title if too long
+                if len(item["title"]) > TITLE_MAX_LEN:
+                    item["title"] = truncate_field(item["title"], TITLE_MAX_LEN, f"row {i} title")
                 items.append(item)
                 
             except Exception as e:
@@ -356,11 +377,11 @@ def parse_generic(csv_path: Path, media_type: str) -> list[dict]:
                 
                 notes = row.get("notes", "").strip() or None
                 
-                # Validate
+                # Truncate title and creator if too long
                 if len(title) > TITLE_MAX_LEN:
-                    print(f"Warning: Skipping row {i}: title exceeds {TITLE_MAX_LEN} chars", file=sys.stderr)
-                    skipped += 1
-                    continue
+                    title = truncate_field(title, TITLE_MAX_LEN, f"row {i} title")
+                if creator and len(creator) > CREATOR_MAX_LEN:
+                    creator = truncate_field(creator, CREATOR_MAX_LEN, f"row {i} creator")
                 
                 item = item_to_library_json(
                     title=title,
@@ -382,48 +403,42 @@ def parse_generic(csv_path: Path, media_type: str) -> list[dict]:
 
 
 def main():
-    parser = argparse.ArgumentParser(
+    global_parser = argparse.ArgumentParser(
         description="Convert CSV exports to Archive 1.0.0 import format",
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""
-Examples:
-    archive-import goodreads books.csv -o /path/to/output
-    archive-import letterboxd watched.csv -o /path/to/output
-    archive-import csv collection.csv --type book -o /path/to/output
-
-Output format:
-    <output_dir>/library.json  - the main catalog file
-    <output_dir>/covers/       - empty directory for covers
-        """
     )
+    global_parser.add_argument("--dry-run", action="store_true",
+                               help="Parse and validate, print summary, write nothing")
     
-    subparsers = parser.add_subparsers(dest="command", help="Source format")
+    global_parser.set_defaults(output_dir=None, skip_write=False)
+    
+    subparsers = global_parser.add_subparsers(dest="command", help="Source format")
     
     # Goodreads subcommand
     goodreads_parser = subparsers.add_parser("goodreads", help="Import from Goodreads CSV export")
     goodreads_parser.add_argument("csv_file", type=Path, help="Path to Goodreads export CSV")
-    goodreads_parser.add_argument("-o", "--output", type=Path, required=True, help="Output directory")
+    goodreads_parser.add_argument("-o", "--output", type=Path, help="Output directory (required unless --dry-run)")
     
     # Letterboxd subcommand
     letterboxd_parser = subparsers.add_parser("letterboxd", help="Import from Letterboxd CSV export")
     letterboxd_parser.add_argument("csv_file", type=Path, help="Path to Letterboxd watched.csv or ratings.csv")
-    letterboxd_parser.add_argument("-o", "--output", type=Path, required=True, help="Output directory")
+    letterboxd_parser.add_argument("-o", "--output", type=Path, help="Output directory (required unless --dry-run)")
     
     # Generic CSV subcommand
     csv_parser = subparsers.add_parser("csv", help="Import from generic CSV file")
     csv_parser.add_argument("csv_file", type=Path, help="Path to CSV file")
     csv_parser.add_argument("--type", choices=[TYPE_BOOK, TYPE_MOVIE, TYPE_GAME, TYPE_MUSIC],
                            required=True, help="Media type for the items")
-    csv_parser.add_argument("-o", "--output", type=Path, required=True, help="Output directory")
+    csv_parser.add_argument("-o", "--output", type=Path, help="Output directory (required unless --dry-run)")
     
-    args = parser.parse_args()
+    args = global_parser.parse_args()
     
     if not args.command:
-        parser.print_help()
+        global_parser.print_help()
         sys.exit(1)
     
+    dry_run = args.dry_run
     output_dir: Path = args.output
-    ensure_output_dir(output_dir)
     
     if args.command == "goodreads":
         items, skipped = parse_goodreads(args.csv_file)
@@ -432,9 +447,25 @@ Output format:
     elif args.command == "csv":
         items, skipped = parse_generic(args.csv_file, args.type)
     else:
-        parser.print_help()
+        global_parser.print_help()
         sys.exit(1)
     
+    # Validate output directory is provided when not dry-run
+    if not dry_run and not output_dir:
+        print("Error: --output is required when not using --dry-run", file=sys.stderr)
+        sys.exit(1)
+    
+    # Print summary
+    print(f"Parsed {len(items)} items, skipped {skipped} rows")
+    
+    if dry_run:
+        print(f"Dry run validation complete: {len(items)} valid items, {skipped} skipped")
+        if items:
+            sample = items[0]
+            print(f"Sample item: {sample['title']} ({sample['media_type']})")
+        return
+    
+    ensure_output_dir(output_dir)
     write_library_json(items, output_dir)
     
     print(f"Wrote {len(items)} items to {output_dir / 'library.json'}")
