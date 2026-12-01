@@ -1,0 +1,7 @@
+Title,Author,Year Published,Exclusive Shelf,Bookshelves,My Rating,Private Notes
+"The Hobbit",J.R.R. Tolkien,1937,read,Fantasy|Classics,5,"Loved it!"
+"Dune",Frank Herbert,1965,read,Sci-Fi|Future Classics,4,"Mind-bending"
+"Pride and Prejudice",Jane Austen,1813,read,Classics,5,"Favorite romance"
+"The Great Gatsby",F. Scott Fitzgerald,1925,to-read,"1920s Fiction",0,"Want to read"
+,,Unknown Author,no year,read,Shelf,,Missing title row
+"Valid Book After Error",Test Author,2020,read,Test Shelf,3,Error recovery test
