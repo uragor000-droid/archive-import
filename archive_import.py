@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Archive Import CLI - Convert CSV exports to Archive 1.0.0 import format.
+Archive Import CLI - Convert CSV exports to Archive 0.1.0 import format (export format v2).
 
 Supports:
 - Goodreads export (books)
@@ -177,7 +177,7 @@ def item_to_library_json(
     return item
 
 
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.1.1"
 
 
 def write_library_json(items: list[dict], output_dir: Path) -> None:
@@ -404,7 +404,7 @@ def parse_generic(csv_path: Path, media_type: str) -> list[dict]:
 
 def main():
     global_parser = argparse.ArgumentParser(
-        description="Convert CSV exports to Archive 1.0.0 import format",
+        description="Convert CSV exports to Archive 0.1.0 import format (export format v2)",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     global_parser.add_argument("--dry-run", action="store_true",

@@ -1,6 +1,6 @@
 # archive-import
 
-A Python CLI tool to convert Goodreads, Letterboxd, and generic CSV exports into Archive 1.0.0 import format.
+A Python CLI tool to convert Goodreads, Letterboxd, and generic CSV exports into Archive 0.1.0 import format (export format v2).
 
 ## Requirements
 
@@ -92,7 +92,7 @@ Produces `<output_dir>/library.json` with:
   "format": "archive-export",
   "version": 2,
   "exported_at": "2024-01-15T10:00:00.000Z",
-  "app_version": "archive-import 0.1.0",
+  "app_version": "archive-import 0.1.1",
   "items": [
     {
       "id": "uuid-v4",

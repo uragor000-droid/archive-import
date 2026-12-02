@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "archive-import"
-version = "0.1.0"
-description = "Convert CSV exports (Goodreads, Letterboxd, generic) to Archive 1.0.0 import format"
+version = "0.1.1"
+description = "Convert CSV exports (Goodreads, Letterboxd, generic) to Archive 0.1.0 import format (export format v2)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
 authors = [
-    {name = "Archive Import Contributors"}
+    {name = "Caris Antony K E"}
 ]
 keywords = ["archive", "import", "goodreads", "letterboxd", "csv"]
 classifiers = [
