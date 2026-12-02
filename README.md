@@ -21,7 +21,7 @@ This installs the `archive-import` command to your user's local bin directory.
 ### Using pipx (recommended)
 
 ```bash
-pipx install git+https://github.com/example/archive-import.git
+pipx install git+https://github.com/uragor000-droid/archive-import
 ```
 
 Or from a local checkout:
